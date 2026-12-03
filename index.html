@@ -527,7 +527,7 @@ input,select,button,textarea{font-family:inherit}
         <li>この計算機は、全員の行動が予定どおり入る前提で計算しています。敵の攻撃で行動が中断された場合や、チェーン持続時間が切れた場合は計算に入らないので、結果は「うまくいったときの上限」と考えてください。</li>
         <li>ルーラーフィスト・ハイウィンドは、攻撃後にチェーンボーナスを100.0%にもどします。ファングのリベンジモード/チャージは、地上の敵には4回攻撃（0＋0＋0.25＋0.25）になります。</li>
         <li>エンハンサー/ヒーラーはチェーンを上げず、「狙う味方の数」にも数えません。</li>
-        <li>サッズのエリアブラストは、距離や敵の大きさで全弾当たるとは限りません。初期値は7ヒットで、ATB欄の行ごとに当たった数（1〜7）を入れられます。途中でブラスターにシフトした場合は「□hit目からブラスター」で指定します。</li>
+        <li>サッズのエリアブラストは、距離や敵の大きさで全弾当たるとは限りません。初期値は7ヒットで、ATB欄の行ごとに当たった数（1〜7）を入れられます。チェーンの上昇もダメージも、当たった数の分だけ計算します。途中でブラスターにシフトした場合は「□hit目からブラスター」で指定します。</li>
         <li>ファングのたたかうは、ATB4本以上のとき最後の枠だけ連撃（0.0×2＋0.25×2）になります。</li>
       </ul>
     </details>
@@ -1329,7 +1329,10 @@ function calc(){
       // アタッカーのアビリティ（チェーンスターターなど）は技全体の倍率を置き換える（ダメージ計算機と同じ）
       if(a.kind==="member"){const AB={atk:[["ab1",1.5],["ab3",2],["ab4",5]],atkF:[["ab1",1.5],["ab3",2],["ab4",5]],ruin:[["ab1",1.25],["ab3",1.75]],blz:[["ab2",2]],ruinga:[["ab2",2.45]]}[sk.id]||[];
         const ab=AB.filter(x=>x[0]==="ab4"?a.ab4&&a.ab4!=="0":a[x[0]]).map(x=>x[1]);if(ab.length)m=[Math.max(...ab)]}
-      const real=hl.map((x,i)=>i).filter(i=>!hl[i].tick);if(m.length===real.length)real.forEach((i,j)=>dIdx[i]=m[j]);else dIdx[real[real.length-1]]=m.reduce((x,y)=>x+y,0)}
+      const real=hl.map((x,i)=>i).filter(i=>!hl[i].tick);if(m.length===real.length)real.forEach((i,j)=>dIdx[i]=m[j]);
+      // ヒット数を減らせる技（サッズのエリアブラストなど）：当たったヒットの分だけ倍率を使う（外れたヒットはダメージなし）
+      else if(sk.parts&&sk.parts.some(p=>p.hr)&&m.length>real.length)real.forEach((i,j)=>dIdx[i]=m[j]);
+      else dIdx[real[real.length-1]]=m.reduce((x,y)=>x+y,0)}
     let dmgAct=0,zanKill=null;
     const stat=(()=>{if(!DI||isEidFoe())return 0;const t=DI[2];if(a.kind==="member")return (t==="m"?a.ma:a.pa)*(t==="m"?(a.fa||1):(a.br||1));
       const k=$("eid").value,ai=a.kind==="eid"?Math.max(0,EA[k].indexOf(a)):0,es=eidStat(k,ai);return t==="m"?es.ma:es.pa})();
